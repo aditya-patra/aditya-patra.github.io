@@ -1,1 +1,2 @@
-Describe your extension(s) here before implementing them.
+Accidentally wrote in github repo for website publication instead of project:
+This extension is meant to allow the user to have control of design color without it being hardcoded in the app. I will copy the same style used to take other user input and add a text box where the user can input the hex color. Similar to the other inputs, this will automatically update the design. The design of the text box should match the style of the page ( similar height and width ) and it should be placed properly.

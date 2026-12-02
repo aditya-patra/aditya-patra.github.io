@@ -21,18 +21,19 @@ import shape.{type Path}
 
 /// Your app's public address, once you've deployed it in Problem 13, such as
 /// "https://your-username.github.io/animator/".
-pub const public_url = ""
+pub const public_url = "https://aditya-patra.github.io/"
 
 /// Set to True if you would like your app's URL included in the course gallery.
 pub const include_app_in_gallery = False
 
 /// A link to your video from Problem 14, which anyone with the link can watch.
-pub const video_url = ""
+pub const video_url = "https://drive.google.com/file/d/1C4Ca2294eJdVvUh5aVUrw375gQYpvFBq/view?usp=sharing"
 
 /// Set to True if you would like your video included in the course gallery.
 pub const include_video_in_gallery = False
 
-const default_code = "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n"
+const default_code =
+  "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n"
 
 // ── Model ──────────────────────────────────────────────────────────────────────
 
@@ -43,6 +44,7 @@ pub type Model {
     output: String,
     shape_slider: Int,
     speed: Float,
+    line_color: String,
     library: data.Library,
   )
 }
@@ -52,6 +54,7 @@ pub type Msg {
   SetShapeSlider(Int)
   SetSpeed(Float)
   SelectDrawing(String)
+  SetColor(String)
 
   // Layout controls
   ToggleCode
@@ -70,6 +73,7 @@ pub fn init(_flags: Nil) -> #(Model, Effect(Msg)) {
       output: "",
       shape_slider: 10,
       speed: 1.0,
+      line_color: "#ffffff",
       library: library,
     ),
     effect.batch([
@@ -94,11 +98,11 @@ fn run_source(shape_slider: Int, source: String) -> Result(List(Path), String) {
 
 // Draw the source on success, or clear the canvas on failure. Returns the
 // error message to display ("" when there is no error).
-fn show(shape_slider: Int, source: String) -> String {
+fn show(shape_slider: Int, source: String, line_color: String) -> String {
   case run_source(shape_slider, source) {
     Ok(paths) -> {
       render.set_drawing(
-        list.map(paths, fn(path) { render.render_path(path, "#000000") }),
+        list.map(paths, fn(path) { render.render_path(path, line_color) }),
       )
       ""
     }
@@ -114,9 +118,21 @@ fn show(shape_slider: Int, source: String) -> String {
 pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
   case msg {
     ToggleCode -> #(Model(..model, code_open: !model.code_open), effect.none())
+    SetColor(value) -> #(
+      Model(
+        ..model,
+        line_color: value,
+        output: show(model.shape_slider, model.source, value),
+      ),
+      effect.none(),
+    )
 
     SetShapeSlider(value) -> #(
-      Model(..model, shape_slider: value, output: show(value, model.source)),
+      Model(
+        ..model,
+        shape_slider: value,
+        output: show(value, model.source, model.line_color),
+      ),
       effect.none(),
     )
 
@@ -135,7 +151,7 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
           ..model,
           source: text,
           library: library,
-          output: show(model.shape_slider, text),
+          output: show(model.shape_slider, text, model.line_color),
         ),
         effect.none(),
       )
@@ -158,6 +174,21 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
   }
 }
 
+// Text field for selecting the line color.
+fn view_color_input(model: Model) -> Element(Msg) {
+  html.div([], [
+    html.label([], [html.text("Line color (hex)")]),
+    html.input([
+      attr.attribute("type", "text"),
+      attr.attribute("placeholder", "#ffffff"),
+      attr.attribute("maxlength", "7"),
+      attr.attribute("value", model.line_color),
+      attr.attribute("data-test-id", "line-color-input"),
+      event.on_input(SetColor),
+    ]),
+  ])
+}
+
 // Switch to the selected drawing: save the library, show its code in the
 // editor, and draw it (or show its error and draw nothing).
 fn open_drawing(model: Model, library: data.Library) -> #(Model, Effect(Msg)) {
@@ -168,7 +199,7 @@ fn open_drawing(model: Model, library: data.Library) -> #(Model, Effect(Msg)) {
       ..model,
       library: library,
       source: source,
-      output: show(model.shape_slider, source),
+      output: show(model.shape_slider, source, model.line_color),
     ),
     editor.mount(source, SetCode),
   )
@@ -225,6 +256,8 @@ fn view_anim(model: Model) -> Element(Msg) {
 
     // Drawing selector
     view_drawing_select(model),
+    // Line color input
+    view_color_input(model),
 
     // Shape slider
     html.div([], [
